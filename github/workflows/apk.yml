@@ -1,0 +1,26 @@
+name: Buat APK
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          curl -fL -o src.zip https://github.com/${{ github.repository }}/releases/download/v1/RbStudio-0.11.5.zip
+          unzip -oq src.zip && rm src.zip
+      - uses: ./.github/actions/rust
+        with:
+          targets: aarch64-linux-android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
+          bash tools/android/build-apk.sh --arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RbStudio-APK
+          path: target/android/*.apk
